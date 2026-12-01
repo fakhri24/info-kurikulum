@@ -96,8 +96,8 @@ Tampilnya jadi seperti ini saat dropdown dibuka:
 
 ```
 2026/2027
-   Ganjil — MID        ← terpilih otomatis
-   Ganjil — ASAS
+   Ganjil — MID
+   Ganjil — ASAS       ← terpilih otomatis bila pinned / terbaru
    Genap — MID
    Genap — ASAT
 2025/2026
@@ -108,8 +108,10 @@ Tampilnya jadi seperti ini saat dropdown dibuka:
 Aturannya:
 
 - **`grup` jadi judul kartunya**, `judul` tiap baris jadi pilihan di dalam dropdown.
-- **Baris paling atas yang terpilih otomatis** — taruh yang paling baru di atas.
-  Deskripsi, ikon, PIC, dan tanggal kartunya juga diambil dari baris teratas ini.
+- **Varian aktif terpilih otomatis** tanpa mengubah urutan dropdown: di antara varian
+  yang sudah punya tautan, sistem memprioritaskan yang `pinned = ya`, lalu tanggal
+  `diperbarui` paling baru, lalu varian terisi terakhir di `subgrup` teratas.
+  Ikon, deskripsi, PIC, dan tanggal kartunya mengikuti varian yang terpilih.
 - **`subgrup` hanya mengelompokkan baris yang berurutan.** Jaga agar baris satu
   tahun ajaran tetap berdampingan; kalau terselip, tajuknya akan muncul dua kali.
 - Beri **`urutan` yang sama** di semua barisnya supaya kartunya tidak berpindah tempat.

@@ -74,6 +74,14 @@
     return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
+  function tanggalTerurut(iso) {
+    var cocok = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(rapikan(iso));
+    if (!cocok) return '';
+    var bulan = cocok[2].length === 1 ? '0' + cocok[2] : cocok[2];
+    var hari = cocok[3].length === 1 ? '0' + cocok[3] : cocok[3];
+    return cocok[1] + '-' + bulan + '-' + hari;
+  }
+
   function buat(tag, kelas, teks) {
     var n = document.createElement(tag);
     if (kelas) n.className = kelas;
@@ -168,8 +176,7 @@
       .filter(function (r) { return r.aktif && r.judul; })
       .sort(function (a, b) {
         /* Urutan baris di Sheet jadi penentu kedua — lebih mudah ditebak staf
-           daripada urutan abjad, dan menentukan varian mana yang terpilih
-           lebih dulu di dalam sebuah grup. */
+           daripada urutan abjad, dan menjaga urutan opsi di dalam dropdown. */
         return a.urutan - b.urutan || a.baris - b.baris;
       });
   }
@@ -196,10 +203,45 @@
     return hasil;
   }
 
-  /* Anggota pertama menyumbang seluruh metadata kartu grup: ikon, deskripsi,
-     PIC, tanggal. Karena itu baris teratas sebaiknya yang paling baru. */
+  /* Anggota pertama menentukan kategori penempatan kartu grup. */
   function wakil(entri) {
     return entri.tunggal || entri.varian[0];
+  }
+
+  /* Menentukan indeks varian yang terpilih otomatis di kartu grup:
+     1. Hanya pertimbangkan varian yang sudah punya tautan valid.
+     2. Prioritaskan varian yang di-pin (`pinned = ya`).
+     3. Di antara kandidat tersisa, pilih yang `diperbarui` paling baru.
+     4. Jika seri atau tanggal kosong, pilih varian terakhir yang terisi
+        pada subgrup teratas agar selaras dengan urutan kronologis. */
+  function pilihVarianAktif(varian) {
+    var kandidat = [];
+    for (var i = 0; i < varian.length; i++) {
+      if (punyaTautan(varian[i].url)) kandidat.push(i);
+    }
+    if (!kandidat.length) return 0;
+
+    var dipin = kandidat.filter(function (idx) { return varian[idx].pinned; });
+    if (dipin.length) kandidat = dipin;
+    if (kandidat.length === 1) return kandidat[0];
+
+    var terbaru = '';
+    kandidat.forEach(function (idx) {
+      var tgl = tanggalTerurut(varian[idx].diperbarui);
+      if (tgl > terbaru) terbaru = tgl;
+    });
+    if (terbaru) {
+      kandidat = kandidat.filter(function (idx) {
+        return tanggalTerurut(varian[idx].diperbarui) === terbaru;
+      });
+      if (kandidat.length === 1) return kandidat[0];
+    }
+
+    var subgrupUtama = varian[kandidat[0]].subgrup;
+    var dalamSubgrup = kandidat.filter(function (idx) {
+      return varian[idx].subgrup === subgrupUtama;
+    });
+    return dalamSubgrup[dalamSubgrup.length - 1];
   }
 
   function adaPinned(entri) {
@@ -327,7 +369,8 @@
   var nomorPemilih = 0;
 
   function buatKartuGrup(entri, tokens, indeks) {
-    var utama = entri.varian[0];
+    var indeksAktif = pilihVarianAktif(entri.varian);
+    var utama = entri.varian[indeksAktif];
     var jenis = JENIS[utama.jenis] || JENIS.web;
     var idPemilih = 'pilih-' + (++nomorPemilih);
 
@@ -371,6 +414,7 @@
          penjelasan lengkapnya sudah ada di kaki kartu saat opsi itu dipilih. */
       var opsi = buat('option', null, v.judul + (punyaTautan(v.url) ? '' : ' (kosong)'));
       opsi.value = String(i);
+      if (i === indeksAktif) opsi.selected = true;
 
       if (!v.subgrup) {
         subgrupTerakhir = null;
@@ -388,6 +432,7 @@
       wadah.appendChild(opsi);
     });
 
+    pemilih.value = String(indeksAktif);
     kartu.appendChild(pemilih);
 
     var buka = buat('a', 'kartu__buka');
